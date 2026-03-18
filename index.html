@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080C14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="C1 Deutsch">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<title>Deutsch C1 — Flashcards</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#080C14;color:#EDE9E3;font-family:'DM Sans',sans-serif;display:flex;flex-direction:column}
+
+/* Safe area support for notch / home bar */
+.header{padding-top:env(safe-area-inset-top,12px)}
+.bottom-bar{padding-bottom:env(safe-area-inset-bottom,12px)}
+
+:root{
+  --gold:#E9B94A;--blue:#5B8DEF;--green:#4AB87A;
+  --orange:#D9914A;--red:#D95F5F;--purple:#9B6BE8;
+  --surface:#0E1422;--surface2:#131929;--border:rgba(255,255,255,.08);
+  --muted:#6B7282;--hint:#4A4E5C;
+}
+
+/* Layout */
+.header{background:rgba(8,12,20,.95);border-bottom:1px solid var(--border);
+  padding-left:20px;padding-right:20px;padding-top:calc(env(safe-area-inset-top,0px) + 14px);
+  padding-bottom:14px;flex-shrink:0}
+.header-inner{display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-text{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--gold)}
+.nav-tabs{display:flex;gap:6px}
+.tab-btn{background:transparent;border:1px solid rgba(255,255,255,.1);color:var(--muted);
+  border-radius:40px;padding:7px 16px;font-size:13px;font-weight:500;cursor:pointer;
+  font-family:'DM Sans',sans-serif;transition:all .2s;display:flex;align-items:center;gap:6px}
+.tab-btn.active{background:var(--gold);color:#080C14;border-color:var(--gold);font-weight:600}
+.badge{background:#D95F5F;color:#fff;border-radius:50%;padding:1px 5px;font-size:10px;font-weight:700;line-height:1.4}
+
+.scroll-area{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.scroll-area::-webkit-scrollbar{display:none}
+.page{padding:22px 20px 30px;max-width:640px;margin:0 auto}
+
+/* Card flip */
+.scene{perspective:1200px;width:100%;height:420px}
+@media(max-height:700px){.scene{height:360px}}
+.flipcard{width:100%;height:100%;transition:transform .6s cubic-bezier(.4,0,.2,1);transform-style:preserve-3d;position:relative;cursor:pointer}
+.flipcard.flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border-radius:20px;overflow:hidden;border:1px solid var(--border)}
+.face-front{background:linear-gradient(145deg,#131929,#0F1422);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px}
+.face-back{transform:rotateY(180deg);background:linear-gradient(145deg,#131929,#0F1422);
+  overflow-y:auto;padding:22px}
+.face-back::-webkit-scrollbar{display:none}
+
+@keyframes fadeSlideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{animation:fadeSlideUp .35s ease both}
+
+/* Buttons */
+.show-btn{width:100%;background:var(--gold);color:#080C14;border:none;border-radius:50px;
+  padding:16px;font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;
+  transition:all .15s;letter-spacing:.2px}
+.show-btn:active{transform:scale(.97)}
+
+.rate-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.btn-rate{border:none;border-radius:14px;padding:14px 6px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;transition:all .15s}
+.btn-rate:active{transform:scale(.94)}
+.btn-rate span{font-size:10px;font-weight:400;opacity:.65}
+
+/* Progress bar */
+.progress-wrap{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.progress-bar{flex:1;height:4px;background:var(--surface);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;background:var(--gold);border-radius:4px;transition:width .4s ease}
+.progress-label{font-size:12px;color:var(--hint);white-space:nowrap}
+
+/* Pill */
+.pill{border-radius:20px;padding:3px 10px;font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+
+/* Browse */
+.search-input{background:var(--surface);border:1px solid rgba(255,255,255,.08);color:#EDE9E3;
+  border-radius:40px;padding:10px 16px;font-size:13px;outline:none;
+  font-family:'DM Sans',sans-serif;width:100%;margin-bottom:16px}
+.search-input:focus{border-color:rgba(233,185,74,.4)}
+.card-row{background:var(--surface);border:1px solid rgba(255,255,255,.06);
+  border-radius:12px;padding:13px 16px;display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.card-row-left{flex:1;min-width:0}
+.card-row-right{text-align:right;flex-shrink:0}
+
+/* Stats */
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:26px}
+.stat-card{background:var(--surface);border-radius:16px;padding:18px;text-align:center}
+.pos-bar-bg{height:5px;background:var(--surface);border-radius:4px;overflow:hidden;flex:1}
+.pos-bar-fill{height:100%;border-radius:4px;transition:width .6s ease}
+
+/* Done state */
+.done-screen{text-align:center;padding:60px 20px}
+.done-result-grid{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:24px 0 32px}
+.done-chip{border-radius:12px;padding:12px 18px;text-align:center}
+
+/* Util */
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <span style="font-size:18px">🇩🇪</span>
+      <span class="logo-text">Deutsch C1</span>
+    </div>
+    <nav class="nav-tabs" id="nav"></nav>
+  </div>
+</header>
+
+<div class="scroll-area" id="scroll">
+  <div class="page" id="main"></div>
+</div>
+
+<script>
+/* ─── Data ─────────────────────────────────────────────── */
+const RAW=[
+["die Abwägung","Nomen","die Abwägung, die Abwägungen","Sorgfältiges Vergleichen von Vor- und Nachteilen vor einer Entscheidung","weighing up, consideration","Nach reiflicher Abwägung aller Argumente entschied er sich gegen das Angebot.","After carefully weighing all arguments, he decided against the offer.","Formal/academic contexts, debates, decision-making","eine Abwägung treffen · nach reiflicher Abwägung · Abwägung von Interessen"],
+["abwägen","Verb","wägte ab, abgewogen","Vor- und Nachteile sorgfältig prüfen und miteinander vergleichen","to weigh up, to consider carefully","Man muss die Risiken sorgfältig abwägen, bevor man investiert.","One must carefully weigh the risks before investing.","Used when making informed decisions; journalism, academia, politics","Vor- und Nachteile abwägen · Risiken abwägen · sorgfältig abwägen"],
+["die Ambivalenz","Nomen","die Ambivalenz, die Ambivalenzen","Gleichzeitiges Vorhandensein gegensätzlicher Gefühle gegenüber etwas","ambivalence","Seine Ambivalenz gegenüber der neuen Stelle war deutlich spürbar.","His ambivalence toward the new position was clearly noticeable.","Psychology, literary analysis, emotional discussions","Ambivalenz empfinden · von Ambivalenz geprägt sein"],
+["ambivalent","Adjektiv","ambivalenter, am ambivalentesten","Von widersprüchlichen Gefühlen oder Haltungen geprägt","ambivalent","Sie steht dem Vorschlag ambivalent gegenüber.","She has an ambivalent attitude toward the proposal.","Academic writing, interviews, political commentary","ambivalent gegenüber etwas stehen · sich ambivalent fühlen"],
+["anknüpfen (an)","Verb","knüpfte an, angeknüpft","An etwas Bestehendes anschließen oder darauf aufbauen","to connect to, to build on","Die neue Forschung knüpft an frühere Studien an.","The new research builds on earlier studies.","Academic, professional contexts; referencing prior work","an Traditionen anknüpfen · an ein Gespräch anknüpfen"],
+["die Auseinandersetzung","Nomen","die Auseinandersetzung, -en","Intensive, kritische Beschäftigung mit einem Thema oder ein Streit","confrontation; engagement with a topic","Die kritische Auseinandersetzung mit dem Text ist unerlässlich.","Critical engagement with the text is essential.","Academic work, media, politics, interpersonal conflicts","sich auseinandersetzen mit · kritische Auseinandersetzung"],
+["sich auseinandersetzen","Verb","setzte auseinander, auseinandergesetzt","Sich intensiv und kritisch mit etwas beschäftigen","to engage with, to grapple with","Wir müssen uns ernsthaft mit den Folgen auseinandersetzen.","We must seriously engage with the consequences.","Academic, journalistic, political discourse","sich kritisch auseinandersetzen · sich intensiv auseinandersetzen"],
+["beeinträchtigen","Verb","beeinträchtigte, beeinträchtigt","Etwas negativ beeinflussen oder in seiner Qualität vermindern","to impair, to affect negatively","Lärm beeinträchtigt die Konzentration erheblich.","Noise significantly impairs concentration.","Medical, legal, professional; formal register","die Gesundheit beeinträchtigen · stark beeinträchtigt sein"],
+["die Beeinträchtigung","Nomen","die Beeinträchtigung, -en","Eine negative Auswirkung auf etwas; eine Einschränkung","impairment, negative impact","Die Beeinträchtigung seiner Sehfähigkeit machte das Lesen schwierig.","The impairment of his vision made reading difficult.","Medical, legal, accessibility contexts","erhebliche Beeinträchtigung · Beeinträchtigung der Lebensqualität"],
+["bekräftigen","Verb","bekräftigte, bekräftigt","Etwas nachdrücklich bestätigen oder unterstützen","to reinforce, to affirm","Die Studienergebnisse bekräftigen die ursprüngliche Hypothese.","The study results reinforce the original hypothesis.","Academic writing, formal speeches, press releases","eine Aussage bekräftigen · seine Position bekräftigen"],
+["berücksichtigen","Verb","berücksichtigte, berücksichtigt","Etwas in seine Überlegungen einbeziehen oder beachten","to take into account, to consider","Bei der Planung müssen wir alle Faktoren berücksichtigen.","When planning, we must consider all factors.","Formal, professional, academic; very common","alle Aspekte berücksichtigen · unberücksichtigt lassen"],
+["die Bewältigung","Nomen","die Bewältigung, -en","Das erfolgreiche Meistern einer schwierigen Situation","coping, overcoming, mastering","Die Bewältigung der Krise erforderte jahrelange Arbeit.","Overcoming the crisis required years of work.","Psychology, politics, history (Vergangenheitsbewältigung)","Krisenbewältigung · Bewältigungsstrategie · Vergangenheitsbewältigung"],
+["bewältigen","Verb","bewältigte, bewältigt","Eine schwierige Aufgabe oder Situation erfolgreich meistern","to cope with, to overcome","Es ist nicht leicht, den Alltag nach einem Verlust zu bewältigen.","It is not easy to cope with everyday life after a loss.","Everyday emotional language, psychology, crisis communication","eine Aufgabe bewältigen · ein Trauma bewältigen"],
+["differenzieren","Verb","differenzierte, differenziert","Feine Unterschiede erkennen und benennen","to differentiate, to draw distinctions","Man muss zwischen den beiden Konzepten klar differenzieren.","One must clearly differentiate between the two concepts.","Academic and intellectual discourse","zwischen etwas differenzieren · differenziert betrachten"],
+["differenziert","Adjektiv","differenzierter, am differenziertesten","Feine Unterschiede berücksichtigend; nicht vereinfachend","nuanced, differentiated","Ihre differenzierte Analyse überzeugte alle Anwesenden.","Her nuanced analysis convinced everyone.","Academic writing, journalism, expert commentary","eine differenzierte Meinung · differenziert vorgehen"],
+["einräumen","Verb","räumte ein, eingeräumt","Etwas zugeben oder anerkennen, oft etwas Unangenehmes","to admit, to concede","Der Minister räumte ein, dass die Reform Mängel hatte.","The minister conceded the reform had shortcomings.","Politics, debate, formal discussions","Fehler einräumen · einräumen, dass..."],
+["die Einschränkung","Nomen","die Einschränkung, -en","Eine Begrenzung oder ein Vorbehalt","restriction, limitation, qualification","Es gibt eine wichtige Einschränkung bei dieser Methode.","There is an important limitation to this method.","Academic writing (hedging), law, medicine","mit Einschränkungen · erhebliche Einschränkung"],
+["entgegenwirken","Verb","wirkte entgegen, entgegengewirkt","Gegen eine negative Entwicklung aktiv vorgehen","to counteract, to combat","Sport kann dem Stress des Alltags entgegenwirken.","Sport can counteract the stress of everyday life.","Health, policy, environmental, professional contexts","einem Trend entgegenwirken · Maßnahmen, die entgegenwirken"],
+["das Erfordernis","Nomen","das Erfordernis, die Erfordernisse","Etwas, das unbedingt notwendig oder gefordert ist","requirement, necessity, prerequisite","Die Erfordernisse der modernen Arbeitswelt haben sich verändert.","The requirements of the modern working world have changed.","Formal, administrative, academic texts","die Erfordernisse erfüllen · gesetzliche Erfordernisse"],
+["erörtern","Verb","erörterte, erörtert","Ein Thema ausführlich und systematisch besprechen","to discuss in depth, to examine","Die Vor- und Nachteile wurden ausführlich erörtert.","The pros and cons were thoroughly discussed.","Academic writing, formal meetings","ein Thema erörtern · ausführlich erörtern"],
+["die Gegebenheit","Nomen","die Gegebenheit, -en","Die tatsächlich vorhandenen Umstände oder Verhältnisse","given circumstances, realities","Wir müssen uns den politischen Gegebenheiten anpassen.","We must adapt to the political realities.","Formal, academic, political speech; often plural","gesellschaftliche Gegebenheiten · auf Gegebenheiten reagieren"],
+["gewährleisten","Verb","gewährleistete, gewährleistet","Sicherstellen, dass etwas funktioniert oder vorhanden ist","to ensure, to guarantee","Der Staat muss die Sicherheit seiner Bürger gewährleisten.","The state must ensure the safety of its citizens.","Legal, official, academic; formal","Qualität gewährleisten · Sicherheit gewährleisten"],
+["die Herausforderung","Nomen","die Herausforderung, -en","Eine schwierige Aufgabe, die Einsatz und Können erfordert","challenge","Der demografische Wandel ist eine der größten Herausforderungen.","Demographic change is one of the greatest challenges.","Extremely common: media, politics, business, academia","eine Herausforderung annehmen · vor einer Herausforderung stehen"],
+["implizieren","Verb","implizierte, impliziert","Etwas indirekt bedeuten, ohne es direkt auszusprechen","to imply, to entail","Diese Entscheidung impliziert erhebliche Risiken.","This decision implies significant risks.","Academic, logical, analytical writing","etwas impliziert, dass · damit impliziert er"],
+["infolgedessen","Adverb","—","Als direkte Folge davon; deshalb","as a result, consequently","Das Unternehmen machte Verluste; infolgedessen wurden Stellen abgebaut.","The company made losses; as a result, positions were cut.","Formal written language, academic texts, journalism","infolgedessen kam es zu · infolgedessen entschied man sich"],
+["die Konsequenz","Nomen","die Konsequenz, -en","Eine Folge einer Handlung; auch: konsequentes Handeln","consequence; consistency","Man muss die Konsequenzen seines Handelns tragen.","One must bear the consequences of one's actions.","Ethics, politics, planning","Konsequenzen ziehen · die logische Konsequenz"],
+["konsequent","Adjektiv","konsequenter, am konsequentesten","Folgerichtig und beharrlich in seinem Handeln","consistent, determined","Sie verfolgte ihre Ziele konsequent.","She pursued her goals consistently.","Leadership, ethics, policy","konsequent handeln · konsequente Haltung"],
+["nachhaltig","Adjektiv","nachhaltiger, am nachhaltigsten","Langfristig wirksam und Ressourcen schonend","sustainable; lasting, profound","Das Unternehmen setzt auf nachhaltige Produktion.","The company relies on sustainable production.","Ecology, business, policy","nachhaltige Entwicklung · nachhaltig beeindruckt"],
+["die Nachhaltigkeit","Nomen","die Nachhaltigkeit (kein Plural)","Prinzip, Ressourcen so zu nutzen, dass sie erhalten bleiben","sustainability","Nachhaltigkeit steht im Mittelpunkt der Strategie.","Sustainability is at the center of the strategy.","Ubiquitous in modern German public discourse","ökologische Nachhaltigkeit · Nachhaltigkeit fördern"],
+["prägen","Verb","prägte, geprägt","Jemanden oder etwas stark und dauerhaft formen","to shape, to define, to characterize","Die Kriegserfahrungen prägten seine Weltsicht nachhaltig.","The war experiences lastingly shaped his worldview.","History, sociology, personal development","von etwas geprägt sein · das Bild prägen"],
+["die Schlussfolgerung","Nomen","die Schlussfolgerung, -en","Ein logisch gezogenes Ergebnis aus Überlegungen","conclusion, inference","Die Schlussfolgerung des Berichts war eindeutig.","The conclusion of the report was clear.","Academic, legal, analytical writing","eine Schlussfolgerung ziehen · logische Schlussfolgerung"],
+["schlüssig","Adjektiv","schlüssiger, am schlüssigsten","Logisch folgerichtig und überzeugend","coherent, conclusive, logical","Sein Argument war schlüssig und kaum zu widerlegen.","His argument was coherent and hard to refute.","Academic, formal discussion, law, debate","ein schlüssiges Argument · schlüssig beweisen"],
+["die Tendenz","Nomen","die Tendenz, -en","Eine erkennbare Richtung oder Entwicklung","tendency, trend","Es gibt eine klare Tendenz zur Digitalisierung.","There is a clear tendency toward digitalization.","Media, academic, political analysis","eine Tendenz zeigen · zunehmende Tendenz"],
+["überwiegen","Verb","überwog, überwogen","In Bedeutung oder Menge stärker sein als anderes","to predominate, to outweigh","Die Vorteile überwiegen klar gegenüber den Nachteilen.","The advantages clearly outweigh the disadvantages.","Formal argument, academic and journalistic writing","die Vorteile überwiegen · bei weitem überwiegen"],
+["unerlässlich","Adjektiv","— (kein Komparativ üblich)","Unbedingt notwendig und nicht wegzulassen","indispensable, essential","Kritisches Denken ist für das Studium unerlässlich.","Critical thinking is indispensable for academic work.","Academic, professional, formal contexts","unerlässlich für · als unerlässlich erachten"],
+["veranlassen","Verb","veranlasste, veranlasst","Dafür sorgen, dass etwas geschieht; jemanden zu etwas bewegen","to cause, to prompt, to arrange for","Der Bericht veranlasste die Regierung zu sofortigem Handeln.","The report prompted the government to take immediate action.","Formal, administrative, journalistic writing","jemanden veranlassen zu · Maßnahmen veranlassen"],
+["die Voraussetzung","Nomen","die Voraussetzung, -en","Eine notwendige Bedingung für etwas","prerequisite, requirement, precondition","Gute Ausbildung ist die Voraussetzung für beruflichen Erfolg.","Good education is the prerequisite for professional success.","Academic, professional, everyday formal contexts","unter der Voraussetzung, dass · die Voraussetzungen erfüllen"],
+["voraussetzen","Verb","setzte voraus, vorausgesetzt","Etwas als notwendige Bedingung verlangen oder annehmen","to presuppose, to require, to assume","Diese Aufgabe setzt fundierte Statistikkenntnisse voraus.","This task presupposes solid knowledge of statistics.","Academic, professional, instructional language","Kenntnisse voraussetzen · vorausgesetzt, dass"],
+["weitreichend","Adjektiv","weitreichender, am weitreichendsten","Viele Bereiche betreffend; von großer Tragweite","far-reaching, wide-ranging","Die Reform hatte weitreichende Konsequenzen.","The reform had far-reaching consequences.","Politics, law, journalism, academic analysis","weitreichende Folgen · weitreichende Entscheidungen"],
+["zugrunde liegen","Verb (Wendung)","lag zugrunde, zugrunde gelegen","Als Basis oder Ursache für etwas vorhanden sein","to underlie, to be the basis of","Welche Annahmen liegen dieser Theorie zugrunde?","What assumptions underlie this theory?","Academic and analytical writing","einer Sache zugrunde liegen · die zugrundeliegende Idee"]
+];
+
+const VOCAB = RAW.map(([g,p,gr,d,m,eDE,eEN,u,c],i) => ({id:i,g,p,gr,d,m,eDE,eEN,u,c}));
+const POS_COLOR = {Nomen:'#E9B94A',Verb:'#5B8DEF',Adjektiv:'#D9914A',Adverb:'#5B8DEF','Verb (Wendung)':'#5B8DEF'};
+const STATE_COLOR = {new:'#9B6BE8',learning:'#D9914A',review:'#4AB87A'};
+
+/* ─── SRS ───────────────────────────────────────────────── */
+function initDeck(){return VOCAB.map(v=>({...v,interval:0,ef:2.5,reps:0,lapses:0,due:null,state:'new'}));}
+
+function getDue(deck){
+  const now = Date.now();
+  return deck.filter(c => !c.due || new Date(c.due).getTime() <= now);
+}
+
+function rateCard(card, r){
+  let {interval=0,ef=2.5,reps=0,lapses=0} = card;
+  if(r===1){interval=1;lapses++;ef=Math.max(1.3,ef-.2);}
+  else if(r===2){interval=Math.max(1,Math.ceil((interval||1)*1.2));ef=Math.max(1.3,ef-.15);}
+  else if(r===3){reps++;interval=reps<=1?1:Math.ceil(interval*ef);}
+  else{reps++;interval=Math.max(4,Math.ceil((interval||1)*ef*1.3));ef=Math.min(3,ef+.15);}
+  const due=new Date();due.setDate(due.getDate()+interval);
+  return {...card,interval,ef,reps,lapses,due:due.toISOString(),state:reps>2?'review':'learning'};
+}
+
+function hintDay(card, r){
+  let {interval=0,ef=2.5,reps=0} = card;
+  if(r===1) return '1d';
+  if(r===2) return Math.max(1,Math.ceil((interval||1)*1.2))+'d';
+  if(r===3){let ni=reps<1?1:Math.ceil(interval*ef);return ni+'d';}
+  return Math.max(4,Math.ceil((interval||1)*ef*1.3))+'d';
+}
+
+/* ─── State ─────────────────────────────────────────────── */
+let S = {tab:'study',deck:null,queue:[],qi:0,flipped:false,done:false,search:'',loaded:false,stats:{again:0,hard:0,good:0,easy:0}};
+
+function prepQueue(){
+  const due = getDue(S.deck);
+  S.queue = due.map(c=>c.id);
+  S.qi = 0; S.flipped = false; S.done = due.length===0;
+  S.stats = {again:0,hard:0,good:0,easy:0};
+}
+function getCard(){return S.deck&&S.queue.length&&S.qi<S.queue.length?S.deck.find(c=>c.id===S.queue[S.qi]):null;}
+
+/* ─── Storage ───────────────────────────────────────────── */
+const LS_KEY = 'c1-deck-v2';
+function saveDeck(){if(S.deck&&S.loaded)try{localStorage.setItem(LS_KEY,JSON.stringify(S.deck));}catch{}}
+function loadDeck(){
+  try{const raw=localStorage.getItem(LS_KEY);S.deck=raw?JSON.parse(raw):initDeck();}
+  catch{S.deck=initDeck();}
+  S.loaded=true;prepQueue();render();
+}
+
+/* ─── HTML helpers ──────────────────────────────────────── */
+function pill(label,color){return `<span class="pill" style="background:${color}20;color:${color};border:1px solid ${color}35">${label}</span>`;}
+function section(title,color){return `<div style="font-size:9px;color:${color};font-weight:600;letter-spacing:1.1px;text-transform:uppercase;margin:0 0 6px">${title}</div>`;}
+
+/* ─── Views ─────────────────────────────────────────────── */
+function viewStudy(){
+  const card = getCard();
+  if(S.done){
+    const total = Object.values(S.stats).reduce((a,b)=>a+b,0);
+    return `<div class="done-screen fade-up">
+      <div style="font-size:56px;margin-bottom:12px">🎉</div>
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:400;margin-bottom:6px">Alles erledigt!</h2>
+      <p style="color:var(--muted);margin-bottom:0">${total} card${total!==1?'s':''} reviewed</p>
+      <div class="done-result-grid">
+        ${[['Again','#D95F5F',S.stats.again],['Hard','#D9914A',S.stats.hard],['Good','#4AB87A',S.stats.good],['Easy','#5B8DEF',S.stats.easy]].filter(([,,n])=>n>0)
+          .map(([l,c,n])=>`<div class="done-chip" style="background:${c}18;border:1px solid ${c}35"><div style="font-size:22px;font-weight:600;color:${c}">${n}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${l}</div></div>`).join('')}
+      </div>
+      <button class="show-btn" onclick="setTab('stats')" style="max-width:240px;margin:0 auto 12px">View Progress</button><br>
+      <button onclick="refreshQueue()" style="background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:50px;padding:13px 28px;font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:8px">Study Again</button>
+    </div>`;
+  }
+  if(!card) return '';
+  const pc = POS_COLOR[card.p]||'#E9B94A';
+  const pct = Math.round(S.qi/S.queue.length*100);
+  return `<div class="fade-up">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <span class="progress-label">${S.qi+1}/${S.queue.length}</span>
+    </div>
+    <div class="scene" id="scene" onclick="flipCard()">
+      <div class="flipcard${S.flipped?' flipped':''}" id="fc">
+        <div class="face face-front">
+          <div>${pill(card.p,pc)}</div>
+          <h1 style="font-family:'Cormorant Garamond',serif;font-size:${card.g.length>20?30:38}px;font-weight:400;font-style:italic;text-align:center;line-height:1.2;color:#EDE9E3">${card.g}</h1>
+          <p style="font-size:12px;color:var(--hint);text-align:center">${card.gr}</p>
+          <p style="font-size:11px;color:var(--hint);margin-top:16px">tap to reveal</p>
+        </div>
+        <div class="face face-back">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+            ${pill(card.p,pc)}
+            <span style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:14px;color:var(--muted)">${card.g}</span>
+          </div>
+          <div style="font-size:22px;font-weight:600;color:#EDE9E3;margin-bottom:12px;line-height:1.25">${card.m}</div>
+          <div style="font-size:12px;color:#A0A3B0;line-height:1.65;padding:11px 13px;background:#0A0F1C;border-radius:10px;border-left:3px solid var(--gold);margin-bottom:14px">${card.d}</div>
+          <div style="margin-bottom:14px">
+            ${section('Beispiel','#E9B94A')}
+            <div style="font-size:13px;font-style:italic;color:#C8C4BC;margin-bottom:3px">${card.eDE}</div>
+            <div style="font-size:12px;color:var(--muted)">${card.eEN}</div>
+          </div>
+          <div>
+            ${section('Kollokationen','#5B8DEF')}
+            <div style="font-size:12px;color:var(--muted);line-height:1.9">${card.c}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    ${S.flipped
+      ? `<div class="rate-grid fade-up">
+          ${[[1,'Again','#D95F5F'],[2,'Hard','#D9914A'],[3,'Good','#4AB87A'],[4,'Easy','#5B8DEF']].map(([r,l,c])=>
+            `<button class="btn-rate" style="background:${c}18;color:${c};border:1px solid ${c}40" onclick="doRate(${r})">${l}<span>${hintDay(card,r)}</span></button>`).join('')}
+        </div>`
+      : `<button class="show-btn" style="margin-top:18px" onclick="flipCard()">Show Answer</button>`
+    }
+  </div>`;
+}
+
+function viewBrowse(){
+  const filtered = S.deck.filter(c => !S.search || c.g.toLowerCase().includes(S.search.toLowerCase()) || c.m.toLowerCase().includes(S.search.toLowerCase()));
+  return `<div class="fade-up">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400">All Cards <span style="color:var(--hint);font-size:14px">${S.deck.length}</span></h2>
+    </div>
+    <input class="search-input" placeholder="Search German or English…" value="${S.search}" oninput="doSearch(this.value)">
+    ${filtered.map(c => {
+      const pc = POS_COLOR[c.p]||'#E9B94A';
+      const sc = STATE_COLOR[c.state]||'#9B6BE8';
+      return `<div class="card-row">
+        <div class="card-row-left">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;flex-wrap:wrap">
+            <span style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:16px">${c.g}</span>
+            ${pill(c.p,pc)}
+          </div>
+          <div style="color:var(--muted);font-size:12px" class="ellipsis">${c.m}</div>
+        </div>
+        <div class="card-row-right">
+          <div style="font-size:10px;color:${sc};font-weight:600;text-transform:uppercase;letter-spacing:.4px">${c.state}</div>
+          ${c.reps>0?`<div style="font-size:10px;color:var(--hint);margin-top:2px">${c.reps} rep${c.reps!==1?'s':''}</div>`:''}
+          ${c.due?`<div style="font-size:10px;color:var(--hint)">${new Date(c.due).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}</div>`:''}
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function viewStats(){
+  const deck = S.deck;
+  const dueCount = getDue(deck).length;
+  const learnedCount = deck.filter(c=>c.reps>0).length;
+  const reviewCount = deck.filter(c=>c.state==='review').length;
+  const posGroups = ['Nomen','Verb','Adjektiv','Adverb','Verb (Wendung)'];
+  return `<div class="fade-up">
+    <h2 style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;margin-bottom:20px">Progress</h2>
+    <div class="stat-grid">
+      ${[['Total',deck.length,'#E9B94A','🗂'],['Due Today',dueCount,'#D95F5F','📅'],['Learned',learnedCount,'#4AB87A','✅'],['In Review',reviewCount,'#5B8DEF','🔁']].map(([l,v,c,e])=>
+        `<div class="stat-card" style="border:1px solid ${c}20">
+          <div style="font-size:22px;margin-bottom:5px">${e}</div>
+          <div style="font-size:28px;font-weight:600;color:${c};font-family:'Cormorant Garamond',serif">${v}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">${l}</div>
+        </div>`).join('')}
+    </div>
+    <div style="font-size:10px;color:var(--hint);font-weight:600;letter-spacing:.8px;text-transform:uppercase;margin-bottom:12px">By Part of Speech</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:32px">
+      ${posGroups.map(pos=>{
+        const total=deck.filter(c=>c.p===pos).length;
+        if(!total)return'';
+        const learned=deck.filter(c=>c.p===pos&&c.reps>0).length;
+        const pct=Math.round(learned/total*100);
+        const col=POS_COLOR[pos]||'#E9B94A';
+        return `<div style="background:var(--surface);border-radius:12px;padding:12px 16px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:7px">
+            <span style="font-size:13px;font-weight:500">${pos}</span>
+            <span style="font-size:12px;color:var(--muted)">${learned}/${total} · ${pct}%</span>
+          </div>
+          <div class="pos-bar-bg"><div class="pos-bar-fill" style="width:${pct}%;background:${col}"></div></div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:20px">
+      <p style="color:var(--hint);font-size:13px;margin-bottom:12px">Reset all progress:</p>
+      <button onclick="doReset()" style="background:transparent;color:#D95F5F;border:1px solid rgba(217,95,95,.35);border-radius:40px;padding:10px 22px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif">Reset Deck</button>
+    </div>
+  </div>`;
+}
+
+/* ─── Render ─────────────────────────────────────────────── */
+function render(){
+  const dueCount = S.deck ? getDue(S.deck).length : 0;
+  const tabs = [
+    ['study','Study'+(dueCount>0?`<span class="badge">${dueCount}</span>`:'')],
+    ['browse','Browse'],
+    ['stats','Stats']
+  ];
+  document.getElementById('nav').innerHTML = tabs.map(([id,label])=>
+    `<button class="tab-btn${S.tab===id?' active':''}" onclick="setTab('${id}')">${label}</button>`).join('');
+  const main = document.getElementById('main');
+  if(S.tab==='study') main.innerHTML = viewStudy();
+  else if(S.tab==='browse') main.innerHTML = viewBrowse();
+  else main.innerHTML = viewStats();
+  document.getElementById('scroll').scrollTop = 0;
+}
+
+/* ─── Event handlers ────────────────────────────────────── */
+window.setTab = t => { S.tab=t; if(t==='study') prepQueue(); render(); };
+window.flipCard = () => { if(!S.flipped){S.flipped=true;render();} };
+window.doRate = r => {
+  const card = getCard(); if(!card) return;
+  const labels=['','again','hard','good','easy'];
+  S.stats[labels[r]]++;
+  S.deck = S.deck.map(c => c.id===card.id ? rateCard(c,r) : c);
+  saveDeck();
+  S.flipped=false; S.qi++;
+  if(S.qi>=S.queue.length) S.done=true;
+  render();
+};
+window.doSearch = v => { S.search=v; render(); };
+window.refreshQueue = () => { prepQueue(); render(); };
+window.doReset = () => {
+  if(confirm('Reset all progress? This cannot be undone.')) {
+    S.deck=initDeck(); saveDeck(); prepQueue(); S.tab='study'; render();
+  }
+};
+
+/* ─── Service Worker ─────────────────────────────────────── */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+/* ─── Boot ───────────────────────────────────────────────── */
+loadDeck();
+</script>
+</body>
+</html>
